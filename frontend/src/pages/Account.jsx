@@ -1,14 +1,21 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "@/lib/api";
+import { openRazorpayCheckout, invoicePdfUrl } from "@/lib/razorpay";
 import DashboardLayout from "@/components/DashboardLayout";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useAuth } from "@/contexts/AuthContext";
-import { Bell, Rocket, Globe, ShoppingCart, CreditCard, ShieldCheck, Calendar, AlertCircle, CheckCheck, Loader2, CheckCircle2 } from "lucide-react";
+import {
+  Bell, Rocket, Globe, ShoppingCart, CreditCard, ShieldCheck, Calendar,
+  AlertCircle, CheckCheck, Loader2, Download, Receipt,
+} from "lucide-react";
 
-const ICONS = { rocket: Rocket, globe: Globe, "shopping-cart": ShoppingCart, "credit-card": CreditCard, "shield-check": ShieldCheck, calendar: Calendar, alert: AlertCircle };
+const ICONS = {
+  rocket: Rocket, globe: Globe, "shopping-cart": ShoppingCart,
+  "credit-card": CreditCard, "shield-check": ShieldCheck, calendar: Calendar, alert: AlertCircle,
+};
 
-const fmtINR = (n) => "₹" + Number(n).toLocaleString("en-IN");
+const fmtINR = (n) => "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
 export function Billing() {
   const [sub, setSub] = useState(null);
@@ -16,12 +23,18 @@ export function Billing() {
   const [plans, setPlans] = useState([]);
   const [interval, setInterval] = useState("month");
   const [checkingOut, setCheckingOut] = useState(null);
+  const [previewInvoice, setPreviewInvoice] = useState(null);
+  const [previewData, setPreviewData] = useState(null);
   const { refresh } = useAuth();
   const [params] = useSearchParams();
   const canceled = params.get("canceled");
 
   const load = async () => {
-    const [s, i, p] = await Promise.all([api.get("/billing/subscription"), api.get("/billing/invoices"), api.get("/billing/plans")]);
+    const [s, i, p] = await Promise.all([
+      api.get("/billing/subscription"),
+      api.get("/billing/invoices"),
+      api.get("/billing/plans"),
+    ]);
     setSub(s.data); setInvoices(i.data); setPlans(p.data);
   };
   useEffect(() => { load(); }, []);
@@ -29,19 +42,33 @@ export function Billing() {
   const choose = async (planId) => {
     if (planId === sub.plan_id) return;
     setCheckingOut(planId);
-    try {
-      if (planId === "free") {
+    if (planId === "free") {
+      try {
         await api.post("/billing/upgrade", { plan_id: "free" });
         await refresh(); await load();
-      } else {
-        const { data } = await api.post("/payments/checkout/plan", {
-          plan_id: planId, interval, origin_url: window.location.origin,
-        });
-        window.location.href = data.url;
-      }
-    } catch (e) {
-      alert(e.response?.data?.detail || e.message);
-    } finally { setCheckingOut(null); }
+      } finally { setCheckingOut(null); }
+      return;
+    }
+    openRazorpayCheckout({
+      kind: "plan",
+      body: { plan_id: planId, interval },
+      onSuccess: async () => {
+        setCheckingOut(null);
+        await refresh(); await load();
+      },
+      onFailure: (msg) => {
+        setCheckingOut(null);
+        if (msg && !msg.toLowerCase().includes("cancel")) alert(msg);
+      },
+    });
+  };
+
+  const openPreview = async (inv) => {
+    setPreviewInvoice(inv); setPreviewData(null);
+    try {
+      const { data } = await api.get(`/invoices/${inv.id}/preview`);
+      setPreviewData(data);
+    } catch {}
   };
 
   if (!sub) return <DashboardLayout><div className="text-muted-foreground">Loading...</div></DashboardLayout>;
@@ -65,7 +92,7 @@ export function Billing() {
           <StatusBadge status={sub.status} />
         </div>
         <div className="text-xs text-muted-foreground font-mono mt-1">
-          {sub.plan.price === 0 ? "Free forever" : `${fmtINR(sub.plan.price)}/mo · billed in INR`}
+          {sub.plan.price === 0 ? "Free forever" : `${fmtINR(sub.plan.price)}/mo · billed in INR · via Razorpay`}
         </div>
       </div>
 
@@ -92,7 +119,10 @@ export function Billing() {
                 <span className="text-sm text-muted-foreground">/mo</span>
               </div>
               {p.price > 0 && interval === "year" && (
-                <div className="text-[10px] text-muted-foreground font-mono mt-1">{fmtINR(p.price_yearly)} billed yearly</div>
+                <div className="text-[10px] text-muted-foreground font-mono mt-1">{fmtINR(p.price_yearly)} billed yearly · incl. 18% GST</div>
+              )}
+              {p.price > 0 && interval === "month" && (
+                <div className="text-[10px] text-muted-foreground font-mono mt-1">incl. 18% GST</div>
               )}
               <ul className="mt-4 space-y-1.5 text-xs text-muted-foreground font-mono">
                 {p.features.slice(0, 4).map((f) => <li key={f}>· {f}</li>)}
@@ -102,7 +132,7 @@ export function Billing() {
                   onClick={() => choose(p.id)}
                   className="mt-4 w-full bg-primary text-primary-foreground py-2 rounded-sm text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-2">
                   {checkingOut === p.id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  {p.price === 0 ? `Switch to ${p.name}` : `Subscribe — ${fmtINR(monthly)}/mo`}
+                  {p.price === 0 ? `Switch to ${p.name}` : `Pay via Razorpay — ${fmtINR(monthly)}/mo`}
                 </button>
               )}
             </div>
@@ -110,100 +140,100 @@ export function Billing() {
         })}
       </div>
 
-      <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-2">/ invoice history</div>
+      <div className="flex items-center justify-between mb-2">
+        <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">/ invoice history</div>
+        <div className="text-[10px] font-mono text-muted-foreground">GST-compliant tax invoices</div>
+      </div>
       <div className="dock-card divide-y divide-border">
         {invoices.length === 0 ? (
           <div className="px-4 py-8 text-center text-sm text-muted-foreground">No invoices yet.</div>
         ) : invoices.map((i) => (
-          <div key={i.id} className="px-4 py-3 flex items-center justify-between">
-            <div>
-              <div className="font-mono text-sm">{i.description}</div>
-              <div className="text-[10px] text-muted-foreground font-mono mt-0.5">{new Date(i.created_at).toLocaleDateString()} · {i.type}</div>
+          <div key={i.id} className="px-4 py-3 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="font-mono text-sm truncate">{i.description}</div>
+              <div className="text-[10px] text-muted-foreground font-mono mt-0.5">
+                {i.number ? `${i.number} · ` : ""}{new Date(i.created_at).toLocaleDateString()} · {i.type}
+              </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 shrink-0">
               <span className="font-mono">{i.currency === "INR" ? fmtINR(i.amount) : `$${i.amount.toFixed(2)}`}</span>
               <StatusBadge status={i.status} />
+              <button data-testid={`invoice-preview-${i.id}`} onClick={() => openPreview(i)}
+                className="text-xs border border-border px-2 py-1 rounded-sm hover:bg-secondary flex items-center gap-1"
+                title="View GST breakdown">
+                <Receipt className="w-3.5 h-3.5" />
+              </button>
+              <a data-testid={`invoice-pdf-${i.id}`} href={invoicePdfUrl(i.id)} target="_blank" rel="noreferrer"
+                className="text-xs bg-primary text-primary-foreground px-2 py-1 rounded-sm flex items-center gap-1"
+                title="Download GST invoice PDF">
+                <Download className="w-3.5 h-3.5" /> PDF
+              </a>
             </div>
           </div>
         ))}
       </div>
+
+      {/* GST preview drawer */}
+      {previewInvoice && (
+        <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex justify-end" onClick={() => setPreviewInvoice(null)}>
+          <div className="w-full max-w-md bg-card border-l border-border h-full overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">/ tax invoice</div>
+            <h2 className="font-display text-2xl font-bold tracking-tighter">
+              {previewInvoice.number || previewInvoice.id.slice(0, 8).toUpperCase()}
+            </h2>
+            <div className="text-sm text-muted-foreground mt-1">{previewInvoice.description}</div>
+
+            {!previewData ? (
+              <div className="mt-6 text-muted-foreground text-sm flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Computing GST...</div>
+            ) : (
+              <div className="mt-6 space-y-4">
+                <div className="dock-card p-4 font-mono text-xs space-y-1.5">
+                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground">From</div>
+                  <div className="font-medium">{previewData.company.name}</div>
+                  <div className="text-muted-foreground">{previewData.company.state}</div>
+                  {previewData.company.gstin && <div>GSTIN: {previewData.company.gstin}</div>}
+                </div>
+
+                <div className="dock-card p-4 font-mono text-xs">
+                  <div className="flex justify-between py-1"><span className="text-muted-foreground">HSN/SAC</span><span>{previewData.hsn}</span></div>
+                  <div className="flex justify-between py-1"><span className="text-muted-foreground">Taxable value</span><span>{fmtINR(previewData.tax.taxable)}</span></div>
+                  {previewData.tax.inter_state ? (
+                    <div className="flex justify-between py-1"><span className="text-muted-foreground">IGST @ {(previewData.tax.rate * 100).toFixed(0)}%</span><span>{fmtINR(previewData.tax.igst)}</span></div>
+                  ) : (
+                    <>
+                      <div className="flex justify-between py-1"><span className="text-muted-foreground">CGST @ {(previewData.tax.rate * 50).toFixed(0)}%</span><span>{fmtINR(previewData.tax.cgst)}</span></div>
+                      <div className="flex justify-between py-1"><span className="text-muted-foreground">SGST @ {(previewData.tax.rate * 50).toFixed(0)}%</span><span>{fmtINR(previewData.tax.sgst)}</span></div>
+                    </>
+                  )}
+                  <div className="flex justify-between py-2 mt-1 border-t border-border text-sm">
+                    <span className="font-semibold">Grand total</span>
+                    <span className="font-semibold">{fmtINR(previewData.tax.gross)}</span>
+                  </div>
+                  <div className="text-[10px] text-muted-foreground mt-2">
+                    {previewData.tax.inclusive ? "GST inclusive pricing" : "GST added at checkout"}
+                  </div>
+                </div>
+
+                <a href={invoicePdfUrl(previewInvoice.id)} target="_blank" rel="noreferrer"
+                  className="block text-center bg-primary text-primary-foreground py-2 rounded-sm text-sm font-medium">
+                  Download tax invoice PDF
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </DashboardLayout>
   );
 }
 
 export function BillingSuccess() {
-  const [params] = useSearchParams();
-  const sessionId = params.get("session_id");
-  const [status, setStatus] = useState("checking");
-  const [data, setData] = useState(null);
-  const [attempts, setAttempts] = useState(0);
+  // Legacy Stripe redirect target; kept as a courteous redirect to /billing.
   const nav = useNavigate();
-  const { refresh } = useAuth();
-
-  useEffect(() => {
-    if (!sessionId) { setStatus("error"); return; }
-    let cancelled = false;
-    const poll = async (n) => {
-      if (cancelled) return;
-      try {
-        const { data } = await api.get(`/payments/checkout/status/${sessionId}`);
-        setData(data); setAttempts(n);
-        if (data.payment_status === "paid") {
-          setStatus("paid");
-          await refresh();
-          return;
-        }
-        if (data.status === "expired") { setStatus("expired"); return; }
-        if (n >= 8) { setStatus("timeout"); return; }
-        setTimeout(() => poll(n + 1), 2000);
-      } catch (e) {
-        setStatus("error");
-      }
-    };
-    poll(1);
-    return () => { cancelled = true; };
-  }, [sessionId, refresh]);
-
+  useEffect(() => { const t = setTimeout(() => nav("/billing"), 800); return () => clearTimeout(t); }, [nav]);
   return (
     <DashboardLayout>
-      <div className="max-w-xl mx-auto mt-10">
-        <div className="dock-card p-8 text-center">
-          {status === "checking" && (
-            <>
-              <Loader2 className="w-10 h-10 mx-auto text-primary animate-spin" />
-              <h1 data-testid="payment-checking" className="font-display text-2xl font-bold mt-4">Confirming payment…</h1>
-              <p className="text-sm text-muted-foreground mt-2">Stripe is finalising your transaction. Attempt {attempts}/8.</p>
-            </>
-          )}
-          {status === "paid" && (
-            <>
-              <CheckCircle2 className="w-10 h-10 mx-auto text-emerald-500" />
-              <h1 data-testid="payment-success" className="font-display text-2xl font-bold mt-4">Payment received</h1>
-              <p className="text-sm text-muted-foreground mt-2">
-                {data?.kind === "domain" ? "Your domain is now in your account." : "Your plan is active. Welcome aboard."}
-              </p>
-              <div className="mt-6 flex gap-2 justify-center">
-                <button onClick={() => nav(data?.kind === "domain" ? "/purchased" : "/billing")} className="bg-primary text-primary-foreground px-4 py-2 rounded-sm text-sm font-medium">
-                  {data?.kind === "domain" ? "View purchased domains" : "View billing"}
-                </button>
-                <button onClick={() => nav("/dashboard")} className="border border-border px-4 py-2 rounded-sm text-sm">Back to dashboard</button>
-              </div>
-            </>
-          )}
-          {(status === "expired" || status === "error" || status === "timeout") && (
-            <>
-              <AlertCircle className="w-10 h-10 mx-auto text-amber-500" />
-              <h1 data-testid="payment-error" className="font-display text-2xl font-bold mt-4">
-                {status === "expired" ? "Session expired" : status === "timeout" ? "Still processing" : "Couldn't confirm payment"}
-              </h1>
-              <p className="text-sm text-muted-foreground mt-2">
-                {status === "timeout" ? "We'll keep checking in the background — refresh in a minute." : "Please try again or check your billing page."}
-              </p>
-              <button onClick={() => nav("/billing")} className="mt-6 bg-primary text-primary-foreground px-4 py-2 rounded-sm text-sm font-medium">Back to billing</button>
-            </>
-          )}
-        </div>
-      </div>
+      <div className="text-center text-muted-foreground py-20 text-sm">Redirecting to billing…</div>
     </DashboardLayout>
   );
 }

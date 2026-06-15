@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
+import { openRazorpayCheckout } from "@/lib/razorpay";
 import DashboardLayout from "@/components/DashboardLayout";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Copy, Plus, Trash2, Search, ShieldCheck, Globe, RefreshCw, CheckCircle2, X } from "lucide-react";
@@ -141,15 +142,19 @@ export function Marketplace() {
   };
   const buy = async (domain) => {
     setBuying(domain);
-    try {
-      const { data } = await api.post("/payments/checkout/domain", {
-        domain, years: 1, auto_renew: true, origin_url: window.location.origin,
-      });
-      window.location.href = data.url;
-    } catch (e) {
-      alert(e.response?.data?.detail || e.message);
-      setBuying(null);
-    }
+    openRazorpayCheckout({
+      kind: "domain",
+      body: { domain, years: 1, auto_renew: true },
+      onSuccess: () => {
+        setBuying(null);
+        alert(`${domain} purchased! Check Purchased Domains.`);
+        window.location.href = "/purchased";
+      },
+      onFailure: (msg) => {
+        setBuying(null);
+        if (msg && !msg.toLowerCase().includes("cancel")) alert(msg);
+      },
+    });
   };
   const fmtINR = (usd) => {
     // mirror backend rounding (price*83/49 → nearest 49 + 49)
