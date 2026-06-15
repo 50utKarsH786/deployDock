@@ -143,12 +143,25 @@ async def admin_overview(admin: dict = Depends(require_admin)):
 @admin_router.get("/users")
 async def admin_users(admin: dict = Depends(require_admin)):
     db = get_db()
-    items = await db.users.find({}, {"_id": 0, "password_hash": 0}).sort("created_at", -1).to_list(500)
-    # enrich
-    for u in items:
-        u["projects"] = await db.projects.count_documents({"user_id": u["id"]})
-        u["domains"] = await db.domains.count_documents({"user_id": u["id"]})
-    return items
+    # Single-pipeline aggregation: avoids N+1 count_documents calls.
+    pipeline = [
+        {"$sort": {"created_at": -1}},
+        {"$limit": 500},
+        {"$lookup": {
+            "from": "projects", "localField": "id", "foreignField": "user_id",
+            "as": "_projects", "pipeline": [{"$project": {"_id": 1}}],
+        }},
+        {"$lookup": {
+            "from": "domains", "localField": "id", "foreignField": "user_id",
+            "as": "_domains", "pipeline": [{"$project": {"_id": 1}}],
+        }},
+        {"$addFields": {
+            "projects": {"$size": "$_projects"},
+            "domains": {"$size": "$_domains"},
+        }},
+        {"$project": {"_id": 0, "password_hash": 0, "_projects": 0, "_domains": 0}},
+    ]
+    return await db.users.aggregate(pipeline).to_list(500)
 
 
 @admin_router.get("/activity")
