@@ -1,0 +1,36 @@
+{
+  "summary": "DeployDock v2 backend + frontend smoke testing. Backend: 28/28 pytest cases passed covering auth (login/me/logout/register/forgot/reset/google-session), dashboard summary, projects CRUD, deployments + redeploy, domains attach/verify/primary/delete, DNS CRUD, marketplace search/purchase/renew/auto-renew/transfer, billing plans/upgrade/invoices, notifications/activity, and admin gating. Frontend: landing page renders all sections (hero, features, pricing, FAQ, capabilities), login flow works (via Enter or submit button), admin panel shows full platform metrics (Users:5, Projects:6, Deployments:27, Domains:6, Purchased:7, Revenue $341.95), theme toggle functional, /admin/users accessible, unauthenticated user on /admin redirects to /login. Demo seed data validated through dashboard summary (>=5 projects, >=25 deployments, >=6 domains, >=6 purchased).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LoginForm", "issue": "'Continue with Google' button has type=\"submit\", same as primary Sign-in button. Both buttons are inside the same <form>. Clicking the Google button may submit the credential form unexpectedly, and Playwright/`button[type=submit]` selectors get ambiguous. Recommend type=\"button\" for the Google CTA.", "selector": "button[data-testid='google-login']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Change 'Continue with Google' button to type=\"button\" on /login (and any matching place on /signup) so it doesn't submit the credentials form."
+  ],
+  "critical_code_review_comments": [
+    "verify_domain returns dict with `_id: None` injected (line: domains.py /verify endpoint) — works but is a code smell. Prefer projection `{_id: 0}` on the find_one + return updated doc cleanly.",
+    "google_session: when emergent oauth provider 200 but missing 'email' field, KeyError will return 500. Add explicit validation of response shape.",
+    "Project.create: payload.framework whitelist check is no-op (falls through with pass). Either enforce or remove the dead `if` block.",
+    "reset_password: token expires_at parsed via fromisoformat — stored as ISO with tz; comparison with timezone-aware now() is OK, but no test for expired tokens in suite.",
+    "deployment _create_deployment uses random.choices for status — non-deterministic; OK for demo but document.",
+    "subscriptions.upsert on /billing/upgrade rewrites started_at and renews_at on every upgrade — losing original start date. Consider only setting started_at on first insert."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py"
+  ],
+  "success_rate": {"backend": "100% (28/28)", "frontend": "~95% (key flows verified, did not exhaustively click every individual button such as 'Mark all read', 'Renew' UI control, individual deployment-detail logs page — but underlying APIs are confirmed working in backend tests)"},
+  "test_credentials": "admin@deploydock.io / Admin@DeployDock2026 ; alex@deploydock.io / Demo@DeployDock2026 (verified working)",
+  "seed_data_creation": "Seeded automatically by backend lifespan startup. Verified via dashboard/summary endpoint: 5 projects, 27 deployments, 6 connected domains, 7 purchased domains (one TEST_ purchase added during testing).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend pytest suite at /app/backend/tests/backend_test.py is the source of truth for regression. Test creates TEST_ prefixed users and projects which accumulate in DB — not deleted; consider adding teardown if needed. Login form has dual type=submit buttons — use data-testid='login-submit' to disambiguate, or press Enter on password input. All cookies are httpOnly+SameSite=None+Secure and work cross-origin via the preview URL. Emergent google/session route is reachable; missing session_id → 400, invalid session_id → 401 (verified).",
+  "rca_of_the_issue": "N/A — no functional bugs found. Only a minor HTML semantic issue with the Google login button's type attribute that may cause subtle UX glitches but does not break any flow today."
+}
