@@ -4,10 +4,10 @@ import { useState } from "react";
 
 const PLANS = [
   { id: "free", name: "Free", price: 0, tagline: "Start shipping today",
-    features: ["3 projects", "100 deployments / mo", "1 custom domain", "deploydock.app subdomains", "Community support"] },
-  { id: "pro", name: "Pro", price: 19, tagline: "For indie hackers", highlighted: true,
+    features: ["5 projects", "200 deployments / mo", "1 custom domain", "deploydock.app subdomains", "Community support"] },
+  { id: "pro", name: "Pro", price: 699, tagline: "For indie hackers", highlighted: true,
     features: ["25 projects", "5,000 deployments / mo", "25 custom domains", "Preview environments", "Priority builds", "Email support"] },
-  { id: "business", name: "Business", price: 79, tagline: "For growing teams",
+  { id: "business", name: "Business", price: 2499, tagline: "For growing teams",
     features: ["Unlimited everything", "SSO + audit logs", "99.99% SLA", "Dedicated support", "Compliance ready", "Advanced RBAC"] },
 ];
 

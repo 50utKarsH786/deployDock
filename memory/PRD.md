@@ -42,3 +42,14 @@ Upgrade DeployDock from MVP to startup-quality SaaS supporting project deploymen
 - Branch deployments / PR previews
 - Custom build images, Docker support
 - DNSSEC management (currently placeholder)
+
+## Update — Stripe + INR pricing (2026-06-15)
+- **Pricing rebuilt for Indian market (INR)**: Free ₹0 (5 projects) / Pro ₹699/mo (₹6,710/yr) / Business ₹2,499/mo (₹23,990/yr) — yearly is 20% off.
+- **Real Stripe billing integration** via emergentintegrations (sk_test_emergent test key):
+  - `POST /api/payments/checkout/plan` → subscription checkout (monthly or yearly)
+  - `POST /api/payments/checkout/domain` → one-time domain purchase checkout
+  - `GET  /api/payments/checkout/status/:session_id` → polling, idempotent side-effect application
+  - `POST /api/webhook/stripe` → webhook handler (graceful 400 on bad signature)
+  - `payment_transactions` collection added; `_apply_paid` is idempotent via `applied` flag
+- **Frontend**: Billing page with monthly/yearly toggle, Stripe redirect, polling success page; Marketplace Buy → Stripe; Landing + Pricing pages show INR pricing.
+- **Test status**: iter_2 → backend 40/40 pass, frontend 100% after Landing.jsx pricing fix.
