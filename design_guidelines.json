@@ -1,0 +1,140 @@
+{
+  "theme_strategy": {
+    "primary_theme": "dark",
+    "support": "light",
+    "archetype": "4 - Swiss & High-Contrast",
+    "vibe": "The Industrial Dock / Technical Command Center. A highly restrained, premium, code-first UI that feels like an elite engineering tool rather than a generic startup.",
+    "core_principles": [
+      "Content is king: Typography carries 80% of the visual weight.",
+      "Control Room Grid: High density, visible borders, sharp 1px separators.",
+      "No gradient wash: Color is only used for state indication (Success, Warning, Error) or Primary Actions."
+    ]
+  },
+  "typography": {
+    "fonts": {
+      "heading": "Cabinet Grotesk",
+      "body": "IBM Plex Sans",
+      "mono": "JetBrains Mono"
+    },
+    "scales": {
+      "h1": "text-5xl md:text-6xl tracking-tighter font-bold",
+      "h2": "text-3xl md:text-4xl tracking-tight font-semibold",
+      "h3": "text-xl md:text-2xl tracking-tight font-medium",
+      "h4": "text-lg font-medium",
+      "body": "text-base leading-relaxed",
+      "small": "text-sm text-muted-foreground",
+      "overline": "text-xs font-mono tracking-[0.2em] uppercase text-muted-foreground"
+    },
+    "rules": [
+      "Never center headings in the dashboard; align left for scannability.",
+      "Use JetBrains Mono for all deployment hashes, logs, IPs, DNS records, and environmental variable keys.",
+      "Headlines > 32px must use tracking-tighter."
+    ]
+  },
+  "color_system": {
+    "light": {
+      "background": "#F9F9F8",
+      "surface": "#FFFFFF",
+      "border": "#E2E2DF",
+      "text_primary": "#0A0A0A",
+      "text_secondary": "#64748B",
+      "primary": "#E9580C",
+      "primary_hover": "#C2410C",
+      "success": "#16A34A",
+      "warning": "#D97706",
+      "error": "#DC2626"
+    },
+    "dark": {
+      "background": "#0A0A0A",
+      "surface": "#121212",
+      "border": "#27272A",
+      "text_primary": "#FAFAFA",
+      "text_secondary": "#A1A1AA",
+      "primary": "#FB923C",
+      "primary_hover": "#F97316",
+      "success": "#22C55E",
+      "warning": "#F59E0B",
+      "error": "#EF4444"
+    },
+    "rules": [
+      "Avoid pure #000000. Use #0A0A0A for dark mode backgrounds to provide depth.",
+      "Primary CTA color is Safety Orange. Do not use for large decorative blocks; use only for actions.",
+      "Use monochrome palettes for most of the UI to let syntax highlighting and deployment statuses pop."
+    ]
+  },
+  "spacing_and_layout": {
+    "marketing_page": {
+      "grid": "grid-cols-1 md:grid-cols-12 gap-8",
+      "hero_padding": "py-32 md:py-48",
+      "section_padding": "py-24",
+      "structure": "Asymmetric bento layouts for features. Overlapping text on industrial architectural images with a 40% dark overlay."
+    },
+    "dashboard": {
+      "navigation": "Collapsible left sidebar for scalable SaaS complexity.",
+      "grid": "grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4",
+      "surface_style": "Grid Borders: Expose the skeleton. border-collapse style layouts with border-r border-b for internal dividers.",
+      "card_style": "Flat background, 1px solid border, completely flat (no shadow). rounded-sm (max 4px radius)."
+    }
+  },
+  "component_rules": {
+    "buttons": "Sharp corners or max rounded-sm. No soft pill shapes. Use heavy font-weight for primary CTAs.",
+    "badges": "Font-mono text-xs uppercase. Examples: [ ONLINE ] in green, [ FAILED ] in red. Use 1px border matching the text color with 10% opacity background.",
+    "inputs": "Shadcn standard but customized to 0px or 4px radius. 1px solid border, focus state uses focus:ring-2 focus:ring-primary focus:ring-offset-2.",
+    "modals": "Backdrop blur is required (backdrop-blur-sm bg-black/40). Modal container should be stark, high-contrast flat surfaces.",
+    "tables": "Dense rows, left-aligned data. Use monospace fonts for IDs, dates, and amounts.",
+    "tabs": "Minimalist underline style (border-b-2 border-primary for active) rather than full segmented controls."
+  },
+  "motion_and_interaction": {
+    "hover": "Slight background color shift and border darkening. No floating 'lift' shadows.",
+    "click": "Scale down slightly (scale-[0.98]) on buttons.",
+    "page_transition": "Simple opacity fade. Do not over-animate.",
+    "logs": "Simulate terminal typing effect or smooth scroll-to-bottom for deployment logs."
+  },
+  "media_urls": {
+    "hero_backgrounds": [
+      {
+        "url": "https://images.unsplash.com/photo-1498262257252-c282316270bc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODF8MHwxfHNlYXJjaHwyfHxhYnN0cmFjdCUyMGluZHVzdHJpYWwlMjBhcmNoaXRlY3R1cmV8ZW58MHx8fHwxNzgxNTEyMjcyfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Abstract architectural lines for the main landing hero.",
+        "category": "hero"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1488972685288-c3fd157d7c7a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODF8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGluZHVzdHJpYWwlMjBhcmNoaXRlY3R1cmV8ZW58MHx8fHwxNzgxNTEyMjcyfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Low angle grey building architecture for feature sections.",
+        "category": "background"
+      }
+    ],
+    "logos": [
+      {
+        "url": "https://images.unsplash.com/photo-1705988142466-e468bc654eeb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwxfHxjb21wYW55JTIwbG9nbyUyMHdoaXRlJTIwYmFja2dyb3VuZHxlbnwwfHx8fDE3ODE0MDk0Nzh8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Placeholder for client logo 1",
+        "category": "sponsor_logo"
+      },
+      {
+        "url": "https://images.pexels.com/photos/26576975/pexels-photo-26576975.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Placeholder for client logo 2",
+        "category": "sponsor_logo"
+      }
+    ],
+    "avatars": [
+      {
+        "url": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBwb3J0cmFpdCUyMGF2YXRhcnxlbnwwfHx8fDE3ODE1MTIyNzJ8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Male avatar",
+        "category": "user_avatar"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1581841064838-a470c740e8ee?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHw0fHxwcm9mZXNzaW9uYWwlMjBwb3J0cmFpdCUyMGF2YXRhcnxlbnwwfHx8fDE3ODE1MTIyNzJ8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Female avatar",
+        "category": "user_avatar"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Install specific fonts: Cabinet Grotesk (headings), IBM Plex Sans (body), and JetBrains Mono (code/metrics).",
+    "Install Phosphor Icons or Lucide-react for sharp, technical iconography. Avoid rounded, playful icons.",
+    "Implement Shadcn, but drastically strip out the default 'Vercel-look'. Ensure all radius borders are no more than 4px (rounded-sm) and shadows are removed in favor of 1px borders.",
+    "Dashboard layout MUST use a left sidebar. Topbar is strictly for global search, user profile, and notifications.",
+    "Create a 'Terminal' or 'Log Viewer' component for deployments using JetBrains Mono, black background, and colored text (Green/Amber/Red) to simulate a real terminal.",
+    "All interactive elements must include data-testid based on roles (e.g., data-testid='deploy-project-button').",
+    "Avoid centering layouts. Rely heavily on asymmetric grids and left alignment."
+  ]
+}
