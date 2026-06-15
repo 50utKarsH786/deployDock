@@ -79,7 +79,7 @@ export function Login() {
         <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">or</span>
         <div className="flex-1 h-px bg-border" />
       </div>
-      <button data-testid="google-login" onClick={googleLogin} className="w-full border border-border py-2.5 rounded-sm font-medium hover:bg-secondary">
+      <button type="button" data-testid="google-login" onClick={googleLogin} className="w-full border border-border py-2.5 rounded-sm font-medium hover:bg-secondary">
         Continue with Google
       </button>
     </AuthShell>
