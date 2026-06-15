@@ -26,23 +26,19 @@ async def my_subscription(user: dict = Depends(get_current_user)):
 
 @router.post("/billing/upgrade")
 async def upgrade(payload: UpgradePlanIn, user: dict = Depends(get_current_user)):
+    """Free-plan downgrade only — paid plans must go through /api/payments/checkout/plan (Stripe)."""
     db = get_db()
     plan = get_plan(payload.plan_id)
+    if plan["id"] != "free":
+        raise HTTPException(status_code=400, detail="Paid plans require Stripe checkout. Use /api/payments/checkout/plan.")
     await db.subscriptions.update_one(
         {"user_id": user["id"]},
-        {"$set": {"plan_id": plan["id"], "status": "active",
-                  "started_at": utcnow_iso(),
-                  "renews_at": utcnow_iso()}},
+        {"$set": {"plan_id": "free", "status": "active",
+                  "started_at": utcnow_iso(), "renews_at": None}},
         upsert=True,
     )
-    await db.users.update_one({"id": user["id"]}, {"$set": {"plan_id": plan["id"]}})
-    if plan["price"] > 0:
-        await db.invoices.insert_one({
-            "id": new_id(), "user_id": user["id"], "amount": plan["price"], "currency": "USD",
-            "description": f"{plan['name']} plan – monthly", "status": "paid",
-            "type": "subscription", "created_at": utcnow_iso(),
-        })
-    return {"ok": True, "plan_id": plan["id"]}
+    await db.users.update_one({"id": user["id"]}, {"$set": {"plan_id": "free"}})
+    return {"ok": True, "plan_id": "free"}
 
 
 @router.get("/billing/invoices")

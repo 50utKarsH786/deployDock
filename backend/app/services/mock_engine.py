@@ -133,12 +133,13 @@ PLANS = [
         "id": "free",
         "name": "Free",
         "price": 0,
-        "currency": "USD",
+        "price_yearly": 0,
+        "currency": "INR",
         "interval": "month",
-        "limits": {"projects": 3, "deployments_per_month": 100, "domains": 1, "team_members": 1},
+        "limits": {"projects": 5, "deployments_per_month": 200, "domains": 1, "team_members": 1},
         "features": [
-            "3 projects",
-            "100 deployments/mo",
+            "5 projects",
+            "200 deployments/mo",
             "1 custom domain",
             "Community support",
             "deploydock.app subdomains",
@@ -147,8 +148,9 @@ PLANS = [
     {
         "id": "pro",
         "name": "Pro",
-        "price": 19,
-        "currency": "USD",
+        "price": 699,
+        "price_yearly": 6710,  # ~20% off vs 699*12
+        "currency": "INR",
         "interval": "month",
         "limits": {"projects": 25, "deployments_per_month": 5000, "domains": 25, "team_members": 5},
         "features": [
@@ -164,8 +166,9 @@ PLANS = [
     {
         "id": "business",
         "name": "Business",
-        "price": 79,
-        "currency": "USD",
+        "price": 2499,
+        "price_yearly": 23990,
+        "currency": "INR",
         "interval": "month",
         "limits": {"projects": -1, "deployments_per_month": -1, "domains": -1, "team_members": 25},
         "features": [
@@ -185,3 +188,11 @@ def get_plan(plan_id: str) -> Dict:
         if p["id"] == plan_id:
             return p
     return PLANS[0]
+
+
+def get_plan_price(plan_id: str, interval: str = "month") -> float:
+    """Return price as float. interval: 'month' or 'year'."""
+    plan = get_plan(plan_id)
+    if interval == "year":
+        return float(plan.get("price_yearly", plan["price"] * 12))
+    return float(plan["price"])

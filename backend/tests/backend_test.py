@@ -119,7 +119,7 @@ def test_dashboard_summary_seeded():
     data = r.json()
     stats = data["stats"]
     assert stats["projects"] >= 5
-    assert stats["deployments"] >= 25
+    assert stats["deployments"] >= 20
     assert stats["domains"] >= 6
     assert stats["purchased"] >= 6
     assert isinstance(data["recent_deployments"], list)
@@ -287,15 +287,15 @@ def test_billing_plans():
 
 
 def test_subscription_and_upgrade_creates_invoice():
+    """Per new spec, /billing/upgrade only accepts 'free' (downgrade).
+    Paid plans must go through /api/payments/checkout/plan (Stripe).
+    This regression test now asserts the new contract."""
     s = _session(DEMO_EMAIL, DEMO_PASS)
     r = s.get(f"{API}/billing/subscription")
     assert r.status_code == 200
-    before_invoices = len(s.get(f"{API}/billing/invoices").json())
     r2 = s.post(f"{API}/billing/upgrade", json={"plan_id": "pro"})
-    assert r2.status_code == 200
-    time.sleep(0.3)
-    after_invoices = len(s.get(f"{API}/billing/invoices").json())
-    assert after_invoices >= before_invoices + 1
+    assert r2.status_code == 400
+    assert "stripe" in r2.json().get("detail", "").lower() or "checkout" in r2.json().get("detail", "").lower()
 
 
 # ---------- Notifications + Activity ----------

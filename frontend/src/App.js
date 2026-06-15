@@ -8,7 +8,7 @@ import { Login, Signup, ForgotPassword, AuthCallback } from "@/pages/Auth";
 import Dashboard from "@/pages/Dashboard";
 import { ProjectsList, CreateProject, ProjectDetail, DeploymentDetail, DeploymentsHistory } from "@/pages/Projects";
 import { ConnectedDomains, Marketplace, Purchased, DnsManager } from "@/pages/Domains";
-import { Billing, Notifications, Settings } from "@/pages/Account";
+import { Billing, BillingSuccess, Notifications, Settings } from "@/pages/Account";
 import { AdminOverview, AdminUsers } from "@/pages/Admin";
 
 function Protected({ children, adminOnly }) {
@@ -42,6 +42,8 @@ export default function App() {
             <Route path="/purchased" element={<Protected><Purchased /></Protected>} />
             <Route path="/dns" element={<Protected><DnsManager /></Protected>} />
             <Route path="/billing" element={<Protected><Billing /></Protected>} />
+            <Route path="/billing/success" element={<Protected><BillingSuccess /></Protected>} />
+            <Route path="/marketplace/success" element={<Protected><BillingSuccess /></Protected>} />
             <Route path="/notifications" element={<Protected><Notifications /></Protected>} />
             <Route path="/settings" element={<Protected><Settings /></Protected>} />
             <Route path="/admin" element={<Protected adminOnly><AdminOverview /></Protected>} />

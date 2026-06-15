@@ -14,6 +14,7 @@ from app.routes.auth import router as auth_router
 from app.routes.projects import router as projects_router
 from app.routes.domains import router as domains_router
 from app.routes.billing import router as billing_router, notifications_router, admin_router
+from app.routes.payments import router as payments_router, webhook_router as stripe_webhook_router
 from app.seed import seed
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -50,6 +51,8 @@ api_router.include_router(domains_router)
 api_router.include_router(billing_router)
 api_router.include_router(notifications_router)
 api_router.include_router(admin_router)
+api_router.include_router(payments_router)
+api_router.include_router(stripe_webhook_router)
 
 app.include_router(api_router)
 

@@ -1,0 +1,47 @@
+{
+  "summary": "DeployDock v2 — Stripe integration iteration. Backend: 40/40 pytest cases pass (28 regression + 12 new Stripe/INR billing tests). New tests cover /api/payments/checkout/plan (monthly + yearly amount=₹6710 verified via Stripe amount_total=671000 paise), /api/payments/checkout/domain (server-side INR price, double-purchase 400, frontend-amount-ignored), /api/payments/checkout/status (does NOT apply side-effects when unpaid: invoice count + subscription unchanged), /api/billing/upgrade now rejects paid plans with 400 and only accepts 'free', /api/billing/plans returns INR pricing (free=0, pro=699/6710, biz=2499/23990), /api/webhook/stripe returns 4xx (not 500) on invalid signature. Frontend: /pricing shows ₹0/₹699/₹2,499 monthly and ₹559(₹6,710)/₹1,999(₹23,990) yearly correctly. /billing shows current plan + INR + monthly/yearly toggle; clicking Subscribe (upgrade-business) redirects to checkout.stripe.com (verified). /marketplace search + Buy redirects to checkout.stripe.com (verified). /billing?canceled=1 shows billing-canceled banner. ONE FRONTEND BUG: Landing page (/) pricing section still shows ₹0/₹19/₹79 (legacy USD numbers re-prefixed with ₹) instead of spec'd ₹0/₹699/₹2,499 — Landing.jsx PLANS array has price:19 and price:79.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/webhook/stripe", "issue": "Was returning 500 on invalid signature; wrapped checkout.handle_webhook in try/except → now 400. Fix applied in /app/backend/app/routes/payments.py."},
+      {"endpoint": "/api/marketplace/purchased/{pid}/renew + /api/marketplace/purchase", "issue": "Legacy mock endpoints still write USD invoices (currency='USD') even though the rest of the system is INR. UI no longer uses them (uses /api/payments/checkout/domain), but they remain for iter_1 backward compat. Code review: align with INR or remove."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Landing.jsx", "issue": "Pricing section displays ₹0 / ₹19 / ₹79 — PLANS array still has USD-era price values 19 and 79. Spec requires ₹0 / ₹699 / ₹2,499.", "selector": "[data-testid='plan-pro'], [data-testid='plan-business']", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_payments.py",
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml",
+    "/app/test_reports/pytest/payments_results.xml"
+  ],
+  "action_items": [
+    "Update /app/frontend/src/pages/Landing.jsx PLANS array: pro.price 19→699, business.price 79→2499 so Landing pricing matches spec (₹699 / ₹2,499).",
+    "(Optional) Convert legacy /api/marketplace/purchase + /renew mock endpoints to write INR invoices instead of USD, or remove them in favor of /api/payments/checkout/domain only.",
+    "(From iter_1, still open) Change 'Continue with Google' button to type=button on /login & /signup."
+  ],
+  "critical_code_review_comments": [
+    "payments.py webhook handler was raising 500 on parse failure — fixed here by wrapping in try/except → 400. Recommend also adding structured error logging.",
+    "payments.checkout/domain pricing formula `round(r['price'] * 83 / 49) * 49 + 49` is odd / hard to follow — extract to a named helper with a unit test if pricing matters.",
+    "_apply_paid idempotency relies on `applied` field + re-fetch — correct, but webhook + polling both call it; consider a small Mongo $set + return guard to make it truly transactional.",
+    "Landing.jsx duplicates the PLANS list (also defined in Pricing.jsx + backend mock_engine.PLANS) — drift risk; fetch from /api/billing/plans or move to a shared constants file.",
+    "Account.jsx Billing component renders BOTH USD ($) and INR (₹) invoices depending on currency field — confirms the legacy USD invoice bug above is visible to users."
+  ],
+  "updated_files": [
+    "/app/backend/app/routes/payments.py (webhook try/except wrap)",
+    "/app/backend/tests/backend_test.py (loosened deployments>=20; subscription_upgrade test now asserts 400 per new spec)",
+    "/app/backend/tests/test_payments.py (new file — 12 Stripe/INR tests)"
+  ],
+  "success_rate": {"backend": "100% (40/40)", "frontend": "~90% (Landing pricing wrong; all other flows pass)"},
+  "test_credentials": "alex@deploydock.io / Demo@DeployDock2026 (pro); admin@deploydock.io / Admin@DeployDock2026 (admin) — verified working",
+  "seed_data_creation": "Verified: alex has invoices with amounts {699, 1078, 6566, 12201} in INR (subset assertion). Legacy renewal endpoint creates USD invoices during regression runs; not blocking.",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Run /app/backend/tests/ in full (40 tests, ~18s). Stripe is REAL test mode — checkout creation works, but tests deliberately do NOT complete payment, so payment_status stays 'unpaid'. Webhook now returns 400 on invalid signature (was 500). The only spec violation left is Landing.jsx pricing (₹19/₹79 vs spec ₹699/₹2,499). After main agent fixes Landing PLANS array, re-verify by curling https://domain-deploy-hub.preview.emergentagent.com/ and grep for ₹699.",
+  "rca_of_the_issue": "Landing pricing bug RCA: PLANS array in Landing.jsx is hardcoded and decoupled from backend PLANS in mock_engine.py and Pricing.jsx. When INR migration happened, Pricing.jsx + Account.jsx were updated, but Landing.jsx prices stayed at 19/79 — only the currency symbol changed from $ to ₹. Recommended fix: either fetch /api/billing/plans at runtime, or replace the local prices: pro 19→699, business 79→2499."
+}

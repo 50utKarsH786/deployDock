@@ -141,14 +141,26 @@ export function Marketplace() {
   };
   const buy = async (domain) => {
     setBuying(domain);
-    try { await api.post("/marketplace/purchase", { domain, years: 1, auto_renew: true }); alert(`${domain} purchased!`); }
-    finally { setBuying(null); }
+    try {
+      const { data } = await api.post("/payments/checkout/domain", {
+        domain, years: 1, auto_renew: true, origin_url: window.location.origin,
+      });
+      window.location.href = data.url;
+    } catch (e) {
+      alert(e.response?.data?.detail || e.message);
+      setBuying(null);
+    }
+  };
+  const fmtINR = (usd) => {
+    // mirror backend rounding (price*83/49 → nearest 49 + 49)
+    const inr = Math.round(usd * 83 / 49) * 49 + 49;
+    return "₹" + inr.toLocaleString("en-IN");
   };
   return (
     <DashboardLayout>
       <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">/ marketplace</div>
       <h1 className="font-display text-3xl font-bold tracking-tighter mt-1 mb-1">Find your domain</h1>
-      <p className="text-sm text-muted-foreground mb-6">Search across 10+ TLDs. Purchase in one click.</p>
+      <p className="text-sm text-muted-foreground mb-6">Search across 10+ TLDs. Pay securely via Stripe.</p>
       <form onSubmit={search} className="dock-card p-2 flex gap-2 max-w-2xl">
         <Search className="w-5 h-5 text-muted-foreground self-center ml-2" />
         <input data-testid="domain-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="yourdomain" className="flex-1 bg-transparent border-0 outline-none font-mono px-2" />
@@ -168,7 +180,7 @@ export function Marketplace() {
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="font-mono text-sm">${r.price.toFixed(2)}/yr</div>
+                  <div className="font-mono text-sm">{fmtINR(r.price)}/yr</div>
                   <button disabled={!r.available || buying === r.domain} onClick={() => buy(r.domain)} data-testid={`buy-${r.domain}`} className="bg-primary text-primary-foreground px-3 py-1.5 rounded-sm text-xs font-medium disabled:opacity-30">
                     {buying === r.domain ? "..." : r.available ? "Buy" : "Taken"}
                   </button>
@@ -183,7 +195,7 @@ export function Marketplace() {
                 {res.suggestions.map((s) => (
                   <div key={s.domain} className="dock-card p-3 flex items-center justify-between">
                     <span className="font-mono text-sm">{s.domain}</span>
-                    <button onClick={() => buy(s.domain)} className="text-xs text-primary">${s.price}</button>
+                    <button onClick={() => buy(s.domain)} className="text-xs text-primary">{fmtINR(s.price)}</button>
                   </div>
                 ))}
               </div>
@@ -200,6 +212,7 @@ export function Purchased() {
   const load = () => api.get("/marketplace/purchased").then(r => setItems(r.data));
   useEffect(load, []);
   const daysLeft = (d) => Math.floor((new Date(d) - Date.now()) / 86400000);
+  const fmtINR = (n) => "₹" + Number(n).toLocaleString("en-IN");
   return (
     <DashboardLayout>
       <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">/ purchased domains</div>

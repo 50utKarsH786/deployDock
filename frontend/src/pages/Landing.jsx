@@ -138,7 +138,7 @@ export default function Landing() {
                 <div className="font-display text-2xl font-bold">{p.name}</div>
                 <div className="text-sm text-muted-foreground">{p.tagline}</div>
                 <div className="mt-6 flex items-baseline gap-1">
-                  <span className="font-display text-5xl font-bold tracking-tighter">${p.price}</span>
+                  <span className="font-display text-5xl font-bold tracking-tighter">₹{p.price.toLocaleString("en-IN")}</span>
                   <span className="text-sm text-muted-foreground">/mo</span>
                 </div>
                 <ul className="mt-6 space-y-2.5 text-sm flex-1">

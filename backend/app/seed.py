@@ -202,17 +202,17 @@ async def seed():
             "status": "active", "transfer_status": "locked", "connected_project_id": None,
         })
 
-    # ---- invoices ----
+    # ---- invoices (INR) ----
     for i, desc, amt, typ in [
-        (1, "Pro plan – monthly", 19.0, "subscription"),
-        (2, "Pro plan – monthly", 19.0, "subscription"),
-        (3, "Domain purchase: getpulse.io (2y)", 79.98, "domain"),
-        (4, "Domain purchase: nimbus.shop (1y)", 12.99, "domain"),
-        (5, "Domain purchase: atlas.studio (3y)", 147.00, "domain"),
-        (6, "Pro plan – monthly", 19.0, "subscription"),
+        (1, "Pro plan – monthly", 699.0, "subscription"),
+        (2, "Pro plan – monthly", 699.0, "subscription"),
+        (3, "Domain purchase: getpulse.io (2y)", 6566.0, "domain"),
+        (4, "Domain purchase: nimbus.shop (1y)", 1078.0, "domain"),
+        (5, "Domain purchase: atlas.studio (3y)", 12201.0, "domain"),
+        (6, "Pro plan – monthly", 699.0, "subscription"),
     ]:
         await db.invoices.insert_one({
-            "id": new_id(), "user_id": demo["id"], "amount": amt, "currency": "USD",
+            "id": new_id(), "user_id": demo["id"], "amount": amt, "currency": "INR",
             "description": desc, "status": "paid", "type": typ,
             "created_at": (datetime.now(timezone.utc) - timedelta(days=i * 7)).isoformat(),
         })
@@ -224,7 +224,7 @@ async def seed():
         ("domain", "SSL certificate active", "docs.lumen.dev is now serving over HTTPS", "shield-check"),
         ("domain", "Domain expiring soon", "cargoship.app expires in 30 days", "calendar"),
         ("purchase", "Domain purchased", "atlas.studio is now in your account", "shopping-cart"),
-        ("billing", "Invoice paid", "Pro plan – monthly $19.00", "credit-card"),
+        ("billing", "Invoice paid", "Pro plan – monthly ₹699", "credit-card"),
     ]
     for i, (t, title, body, icon) in enumerate(notifs):
         await db.notifications.insert_one({
